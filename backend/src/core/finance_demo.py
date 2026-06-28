@@ -29,32 +29,38 @@ BUDGET_TARGETS = {
 }
 
 
-def build_finance_overview() -> dict[str, object]:
-    income = sum(txn["amount"] for txn in DEMO_TRANSACTIONS if txn["amount"] > 0)
-    spend = abs(sum(txn["amount"] for txn in DEMO_TRANSACTIONS if txn["amount"] < 0))
+def build_finance_overview_from_rows(
+    accounts: list[dict[str, object]],
+    transactions: list[dict[str, object]],
+    category_breakdown: list[dict[str, object]] | None = None,
+    snapshot_date: str | None = None,
+) -> dict[str, object]:
+    income = sum(float(txn["amount"]) for txn in transactions if float(txn["amount"]) > 0)
+    spend = abs(sum(float(txn["amount"]) for txn in transactions if float(txn["amount"]) < 0))
     net_flow = income - spend
-    total_assets = sum(account["balance"] for account in ACCOUNT_BALANCES)
+    total_assets = sum(float(account["balance"]) for account in accounts)
     savings_rate = (net_flow / income) if income else 0.0
 
-    category_totals: dict[str, float] = defaultdict(float)
-    for txn in DEMO_TRANSACTIONS:
-        category_totals[txn["category"]] += txn["amount"]
+    if category_breakdown is None:
+        category_totals: dict[str, float] = defaultdict(float)
+        for txn in transactions:
+            category_totals[str(txn["category"])] += float(txn["amount"])
 
-    category_breakdown = []
-    for category, value in sorted(category_totals.items()):
-        budget = BUDGET_TARGETS.get(category)
-        category_breakdown.append(
-            {
-                "category": category,
-                "spent": abs(value) if value < 0 else 0.0,
-                "income": value if value > 0 else 0.0,
-                "budget": budget,
-                "variance": (budget - abs(value)) if budget is not None else None,
-            }
-        )
+        category_breakdown = []
+        for category, value in sorted(category_totals.items()):
+            budget = BUDGET_TARGETS.get(category)
+            category_breakdown.append(
+                {
+                    "category": category,
+                    "spent": abs(value) if value < 0 else 0.0,
+                    "income": value if value > 0 else 0.0,
+                    "budget": budget,
+                    "variance": (budget - abs(value)) if budget is not None else None,
+                }
+            )
 
     return {
-        "snapshot_date": date(2026, 6, 27).isoformat(),
+        "snapshot_date": snapshot_date or date(2026, 6, 27).isoformat(),
         "summary": {
             "assets": total_assets,
             "income": income,
@@ -62,11 +68,15 @@ def build_finance_overview() -> dict[str, object]:
             "net_flow": net_flow,
             "savings_rate": savings_rate,
         },
-        "accounts": ACCOUNT_BALANCES,
-        "transactions": DEMO_TRANSACTIONS,
+        "accounts": accounts,
+        "transactions": transactions,
         "category_breakdown": category_breakdown,
         "alerts": [
             "Cash balance covers 97 days of average spend.",
             "Investment contributions are ahead of the monthly budget by 6%.",
         ],
     }
+
+
+def build_finance_overview() -> dict[str, object]:
+    return build_finance_overview_from_rows(ACCOUNT_BALANCES, DEMO_TRANSACTIONS)
