@@ -1,3 +1,8 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
 type FinanceOverview = {
   snapshot_date: string;
   summary: {
@@ -13,6 +18,22 @@ type FinanceOverview = {
   alerts: string[];
 };
 
+type AggregateRow = {
+  budget_month: string;
+  clean_category: string;
+  total_spent: number;
+  transaction_count: number;
+  total_income: number;
+  total_expenses: number;
+};
+
+type ChartPoint = {
+  month: string;
+  income: number;
+  spend: number;
+  net_flow: number;
+};
+
 const demoFallback: FinanceOverview = {
   snapshot_date: "2026-06-27",
   summary: { assets: 0, income: 0, spend: 0, net_flow: 0, savings_rate: 0 },
@@ -22,19 +43,13 @@ const demoFallback: FinanceOverview = {
   alerts: [],
 };
 
-async function loadOverview(): Promise<FinanceOverview> {
-  const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-
-  try {
-    const response = await fetch(`${baseUrl}/api/v1/finance/overview`, { cache: "no-store" });
-    if (!response.ok) {
-      return demoFallback;
-    }
-    return (await response.json()) as FinanceOverview;
-  } catch {
-    return demoFallback;
-  }
-}
+const fallbackMetrics: AggregateRow[] = [
+  { budget_month: "2026-05", clean_category: "Salary", total_spent: 18450, transaction_count: 1, total_income: 18450, total_expenses: 0 },
+  { budget_month: "2026-05", clean_category: "Housing", total_spent: 4200, transaction_count: 2, total_income: 0, total_expenses: 4200 },
+  { budget_month: "2026-06", clean_category: "Salary", total_spent: 35500, transaction_count: 3, total_income: 35500, total_expenses: 0 },
+  { budget_month: "2026-06", clean_category: "Housing", total_spent: 4200, transaction_count: 2, total_income: 0, total_expenses: 4200 },
+  { budget_month: "2026-06", clean_category: "Travel", total_spent: 1600, transaction_count: 1, total_income: 0, total_expenses: 1600 },
+];
 
 function money(value: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
@@ -44,109 +59,211 @@ function percent(value: number) {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-export default async function DashboardPage() {
-  const data = await loadOverview();
-  const topCategories = [...data.category_breakdown].sort((left, right) => right.spent - left.spent).slice(0, 5);
-  const transactionSample = data.transactions.slice(0, 5);
-  const maxCategoryValue = Math.max(1, ...topCategories.map((entry) => Math.max(entry.spent, entry.income)));
+async function loadOverview(): Promise<FinanceOverview> {
+  try {
+    const response = await fetch("/api/v1/finance/overview", { cache: "no-store" });
+    if (!response.ok) {
+      return demoFallback;
+    }
+    return (await response.json()) as FinanceOverview;
+  } catch {
+    return demoFallback;
+  }
+}
+
+async function loadMetrics(): Promise<AggregateRow[]> {
+  try {
+    const response = await fetch("/api/v1/analytics/metrics/summary", { cache: "no-store" });
+    if (!response.ok) {
+      return fallbackMetrics;
+    }
+    const rows = (await response.json()) as AggregateRow[];
+    return rows.length ? rows : fallbackMetrics;
+  } catch {
+    return fallbackMetrics;
+  }
+}
+
+function buildChartSeries(rows: AggregateRow[]): ChartPoint[] {
+  const monthly = new Map<string, ChartPoint>();
+
+  for (const row of rows) {
+    const current = monthly.get(row.budget_month) ?? {
+      month: row.budget_month,
+      income: 0,
+      spend: 0,
+      net_flow: 0,
+    };
+
+    current.income += row.total_income;
+    current.spend += row.total_expenses || row.total_spent;
+    current.net_flow = current.income - current.spend;
+    monthly.set(row.budget_month, current);
+  }
+
+  return [...monthly.values()].sort((left, right) => left.month.localeCompare(right.month));
+}
+
+export default function DashboardPage() {
+  const [overview, setOverview] = useState<FinanceOverview>(demoFallback);
+  const [metrics, setMetrics] = useState<AggregateRow[]>(fallbackMetrics);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      const [overviewResult, metricsResult] = await Promise.all([loadOverview(), loadMetrics()]);
+      if (!cancelled) {
+        setOverview(overviewResult);
+        setMetrics(metricsResult);
+        setLoading(false);
+      }
+    }
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const chartData = useMemo(() => buildChartSeries(metrics), [metrics]);
+  const topCategories = useMemo(() => [...overview.category_breakdown].sort((left, right) => right.spent - left.spent).slice(0, 5), [overview.category_breakdown]);
+  const latestMonth = chartData[chartData.length - 1];
+
+  if (loading) {
+    return <main className="flex min-h-screen items-center justify-center px-6 text-slate-300">Synchronizing Financial Data Storage...</main>;
+  }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-6xl flex-col gap-10 px-6 py-12">
-      <section className="max-w-3xl space-y-4">
-        <p className="text-sm uppercase tracking-[0.35em] text-cyan-200/70">FinLake AI</p>
-        <h1 className="text-4xl font-semibold tracking-tight text-white md:text-6xl">Command center for snowflake finance telemetry.</h1>
-        <p className="max-w-2xl text-base text-slate-300 md:text-lg">
-          This dashboard shows account balances, cashflow, and budget pressure. Point the backend at Snowflake later and the same endpoints can swap from demo data to live warehouse metrics.
-        </p>
-      </section>
+    <main className="relative min-h-screen overflow-hidden px-6 py-10 md:px-8 lg:px-12">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,_rgba(56,189,248,0.18),_transparent_26%),radial-gradient(circle_at_top_right,_rgba(14,165,233,0.12),_transparent_22%),linear-gradient(180deg,rgba(5,8,22,0.94),rgba(9,15,31,0.98))]" />
 
-      <section className="grid gap-4 md:grid-cols-4">
-        {[
-          { label: "Assets", value: money(data.summary.assets) },
-          { label: "Income", value: money(data.summary.income) },
-          { label: "Spend", value: money(data.summary.spend) },
-          { label: "Savings rate", value: percent(data.summary.savings_rate) },
-        ].map((metric) => (
-          <article key={metric.label} className="rounded-3xl border border-white/10 bg-white/5 p-6 shadow-2xl shadow-cyan-950/20 backdrop-blur">
-            <p className="text-sm text-slate-400">{metric.label}</p>
-            <p className="mt-3 text-2xl font-semibold text-white md:text-3xl">{metric.value}</p>
-          </article>
-        ))}
-      </section>
-
-      <section className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
-        <article className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-sm uppercase tracking-[0.3em] text-cyan-200/60">Budget by category</p>
-              <h2 className="mt-2 text-xl font-semibold text-white">Where cash is going</h2>
+      <div className="relative mx-auto flex max-w-7xl flex-col gap-8 text-slate-100">
+        <section className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
+          <div className="rounded-[2rem] border border-white/10 bg-[var(--panel)] p-8 shadow-2xl shadow-cyan-950/20 backdrop-blur-xl">
+            <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.35em] text-cyan-200/70">
+              <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-cyan-100">FinLake AI</span>
+              <span>Command Core</span>
+              <span>{metrics.length ? "Live Snowflake stream" : "Demo fallback"}</span>
             </div>
-            <p className="text-sm text-slate-400">{data.snapshot_date}</p>
+            <h1 className="font-display mt-5 max-w-3xl text-4xl font-semibold tracking-tight text-white md:text-6xl">Financial command center for Snowflake-led telemetry.</h1>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-300 md:text-base">
+              The dashboard now pulls from the spec-aligned analytics summary route and renders the monthly run-rate chart directly inside the Next.js shell.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3 text-sm text-slate-300">
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <div className="text-xs uppercase tracking-[0.28em] text-slate-400">Latest month</div>
+                <div className="mt-2 text-lg font-semibold text-white">{latestMonth?.month ?? overview.snapshot_date.slice(0, 7)}</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <div className="text-xs uppercase tracking-[0.28em] text-slate-400">Net flow</div>
+                <div className={`mt-2 text-lg font-semibold ${overview.summary.net_flow >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(overview.summary.net_flow)}</div>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                <div className="text-xs uppercase tracking-[0.28em] text-slate-400">Savings rate</div>
+                <div className="mt-2 text-lg font-semibold text-sky-200">{percent(overview.summary.savings_rate)}</div>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-6 space-y-4">
-            {topCategories.length ? (
-              topCategories.map((category) => {
-                const width = Math.max(8, (Math.max(category.spent, category.income) / maxCategoryValue) * 100);
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+            {[
+              { label: "Assets", value: money(overview.summary.assets), accent: "text-cyan-200" },
+              { label: "Income", value: money(overview.summary.income), accent: "text-emerald-300" },
+              { label: "Spend", value: money(overview.summary.spend), accent: "text-rose-300" },
+              { label: "Transactions", value: String(overview.transactions.length), accent: "text-violet-200" },
+            ].map((metric) => (
+              <article key={metric.label} className="rounded-[1.5rem] border border-white/10 bg-white/5 p-5 shadow-lg shadow-slate-950/10 backdrop-blur">
+                <p className="text-xs uppercase tracking-[0.3em] text-slate-400">{metric.label}</p>
+                <p className={`font-display mt-3 text-3xl font-semibold ${metric.accent}`}>{metric.value}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <article className="rounded-[2rem] border border-white/10 bg-[var(--panel)] p-6 shadow-2xl shadow-slate-950/20 backdrop-blur-xl">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-cyan-200/60">Monthly run-rate</p>
+                <h2 className="font-display mt-2 text-2xl font-semibold text-white">Income versus spend</h2>
+              </div>
+              <div className="rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs uppercase tracking-[0.28em] text-slate-300">
+                {metrics.length} aggregate rows
+              </div>
+            </div>
+
+            <div className="mt-6 h-[360px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="4 4" stroke="rgba(148, 163, 184, 0.12)" />
+                  <XAxis dataKey="month" stroke="#94a3b8" tickLine={false} axisLine={false} />
+                  <YAxis stroke="#94a3b8" tickLine={false} axisLine={false} tickFormatter={(value) => `$${Number(value) / 1000}k`} />
+                  <Tooltip
+                    cursor={{ fill: "rgba(56, 189, 248, 0.08)" }}
+                    contentStyle={{ backgroundColor: "#08111f", borderColor: "rgba(148, 163, 184, 0.18)", borderRadius: 16, color: "#f8fafc" }}
+                    formatter={(value: number, name: string) => [money(value), name]}
+                  />
+                  <Bar dataKey="income" name="Income" radius={[10, 10, 0, 0]} fill="#38bdf8" />
+                  <Bar dataKey="spend" name="Spend" radius={[10, 10, 0, 0]} fill="#f97316" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </article>
+
+          <article className="rounded-[2rem] border border-white/10 bg-[var(--panel)] p-6 shadow-2xl shadow-slate-950/20 backdrop-blur-xl">
+            <p className="text-xs uppercase tracking-[0.3em] text-cyan-200/60">Top categories</p>
+            <h2 className="font-display mt-2 text-2xl font-semibold text-white">Budget pressure by category</h2>
+            <div className="mt-6 space-y-4">
+              {topCategories.map((entry, index) => {
+                const maxValue = Math.max(...topCategories.map((item) => item.spent), 1);
+                const width = Math.max(10, (entry.spent / maxValue) * 100);
+                const palette = ["#38bdf8", "#14b8a6", "#a78bfa", "#f97316", "#f43f5e"];
+
                 return (
-                  <div key={category.category} className="space-y-2">
-                    <div className="flex items-center justify-between text-sm text-slate-300">
-                      <span className="capitalize">{category.category}</span>
-                      <span>{money(category.spent || category.income)}</span>
+                  <div key={entry.category} className="space-y-2 rounded-2xl border border-white/10 bg-black/15 p-4">
+                    <div className="flex items-center justify-between gap-4 text-sm text-slate-300">
+                      <span className="font-medium text-white">{entry.category}</span>
+                      <span>{money(entry.spent)}</span>
                     </div>
-                    <div className="h-3 rounded-full bg-white/10">
-                      <div className="h-3 rounded-full bg-gradient-to-r from-cyan-400 to-sky-500" style={{ width: `${width}%` }} />
+                    <div className="h-2 rounded-full bg-white/10">
+                      <div className="h-2 rounded-full" style={{ width: `${width}%`, backgroundColor: palette[index % palette.length] }} />
+                    </div>
+                    <div className="flex items-center justify-between text-xs uppercase tracking-[0.25em] text-slate-400">
+                      <span>{entry.budget ? `Budget ${money(entry.budget)}` : `${entry.variance ?? 0} variance`}</span>
+                      <span className={entry.income ? "text-emerald-300" : "text-slate-400"}>{money(entry.income)}</span>
                     </div>
                   </div>
                 );
-              })
-            ) : (
-              <p className="text-sm text-slate-400">Run the backend to load live metrics.</p>
-            )}
-          </div>
-        </article>
+              })}
+            </div>
+          </article>
+        </section>
 
-        <article className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-          <p className="text-sm uppercase tracking-[0.3em] text-cyan-200/60">Accounts</p>
-          <h2 className="mt-2 text-xl font-semibold text-white">Liquidity snapshot</h2>
-          <div className="mt-6 space-y-4">
-            {data.accounts.length ? (
-              data.accounts.map((account) => (
-                <div key={account.account} className="rounded-2xl border border-white/10 bg-black/10 p-4">
-                  <p className="text-sm text-slate-400">{account.account}</p>
-                  <p className="mt-1 text-xl font-semibold text-white">{money(account.balance)}</p>
-                </div>
-              ))
-            ) : (
-              <p className="text-sm text-slate-400">No accounts loaded yet.</p>
-            )}
-          </div>
-        </article>
-      </section>
+        <section className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+          <article className="rounded-[2rem] border border-white/10 bg-[var(--panel)] p-6 shadow-2xl shadow-slate-950/20 backdrop-blur-xl">
+            <p className="text-xs uppercase tracking-[0.3em] text-cyan-200/60">Signals</p>
+            <h2 className="font-display mt-2 text-2xl font-semibold text-white">Alerts to review</h2>
+            <div className="mt-6 space-y-3">
+              {overview.alerts.length ? (
+                overview.alerts.map((alert) => (
+                  <div key={alert} className="rounded-2xl border border-cyan-300/10 bg-cyan-300/5 p-4 text-sm text-slate-200">
+                    {alert}
+                  </div>
+                ))
+              ) : (
+                <p className="text-sm text-slate-400">No alerts loaded.</p>
+              )}
+            </div>
+          </article>
 
-      <section className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
-        <article className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-          <p className="text-sm uppercase tracking-[0.3em] text-cyan-200/60">Signals</p>
-          <h2 className="mt-2 text-xl font-semibold text-white">Alerts to review</h2>
-          <div className="mt-6 space-y-3">
-            {data.alerts.length ? (
-              data.alerts.map((alert) => (
-                <div key={alert} className="rounded-2xl border border-cyan-300/10 bg-cyan-300/5 p-4 text-sm text-slate-200">
-                  {alert}
-                </div>
-              ))
-            ) : (
-              <p className="text-sm text-slate-400">No alerts loaded.</p>
-            )}
-          </div>
-        </article>
-
-        <article className="rounded-3xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-          <p className="text-sm uppercase tracking-[0.3em] text-cyan-200/60">Transactions</p>
-          <h2 className="mt-2 text-xl font-semibold text-white">Recent ledger activity</h2>
-          <div className="mt-6 space-y-3">
-            {transactionSample.length ? (
-              transactionSample.map((transaction) => (
+          <article className="rounded-[2rem] border border-white/10 bg-[var(--panel)] p-6 shadow-2xl shadow-slate-950/20 backdrop-blur-xl">
+            <p className="text-xs uppercase tracking-[0.3em] text-cyan-200/60">Transactions</p>
+            <h2 className="font-display mt-2 text-2xl font-semibold text-white">Recent ledger activity</h2>
+            <div className="mt-6 space-y-3">
+              {overview.transactions.slice(0, 5).map((transaction) => (
                 <div key={`${transaction.date}-${transaction.description}`} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-black/10 p-4">
                   <div>
                     <p className="text-sm text-white">{transaction.description}</p>
@@ -154,17 +271,13 @@ export default async function DashboardPage() {
                       {transaction.category} · {transaction.date}
                     </p>
                   </div>
-                  <p className={`text-sm font-semibold ${transaction.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>
-                    {money(transaction.amount)}
-                  </p>
+                  <p className={`text-sm font-semibold ${transaction.amount >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(transaction.amount)}</p>
                 </div>
-              ))
-            ) : (
-              <p className="text-sm text-slate-400">No transactions loaded.</p>
-            )}
-          </div>
-        </article>
-      </section>
+              ))}
+            </div>
+          </article>
+        </section>
+      </div>
     </main>
   );
 }

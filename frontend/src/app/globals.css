@@ -4,20 +4,33 @@
 
 :root {
   color-scheme: dark;
-  --background: #07111f;
+  --background: #050816;
   --foreground: #eef6ff;
+  --panel: rgba(10, 16, 31, 0.86);
+}
+
+* {
+  box-sizing: border-box;
 }
 
 html,
 body {
   min-height: 100%;
   background:
-    radial-gradient(circle at top, rgba(110, 231, 255, 0.14), transparent 28%),
-    linear-gradient(180deg, #07111f 0%, #0b1728 100%);
+    radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.16), transparent 24%),
+    radial-gradient(circle at 80% 15%, rgba(14, 165, 233, 0.12), transparent 20%),
+    linear-gradient(180deg, #050816 0%, #090f1f 100%);
   color: var(--foreground);
 }
 
 body {
   margin: 0;
-  font-family: Inter, Arial, sans-serif;
+  font-family: var(--font-body), Inter, Arial, sans-serif;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), var(--font-body), sans-serif;
 }

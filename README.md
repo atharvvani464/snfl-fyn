@@ -13,8 +13,8 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 
 - Loads finance summaries from Snowflake when credentials are present.
 - Falls back to demo portfolio and cashflow data when Snowflake is unavailable.
-- Presents a dashboard with assets, income, spend, savings rate, alerts, accounts, and recent transactions.
-- Includes Snowflake setup scripts for operational tables, budgets, dynamic tables, and analytics views.
+- Serves a chart-first command center with monthly run-rate telemetry, budget pressure, alerts, accounts, and transactions.
+- Includes Snowflake setup scripts for the workspace, CDC stream, task pipeline, dynamic tables, Iceberg archive, and Snowpark helpers.
 
 ## Run locally
 
@@ -25,8 +25,9 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 
 ## Snowflake finance workflow
 
-- Run `snowflake/setup_workspace.sql` to create the database, schema, warehouse, tables, and stage.
-- Use the files in `snowflake/pipelines/` as the starting point for transactions, budgets, and dynamic tables.
+- Run `snowflake/setup_workspace.sql` to create the role, database, schema, warehouse, and raw stage.
+- Run `snowflake/pipelines/dynamic_tables.sql` to create the stream, ledger, task, and monthly aggregate dynamic table.
+- Run `snowflake/pipelines/iceberg_setup.sql` to provision the external volume and historical Iceberg archive table.
 - The backend will query Snowflake when `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, and `SNOWFLAKE_PASSWORD` are set; otherwise it uses demo data.
 
 ## GitHub

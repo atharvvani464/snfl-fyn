@@ -4,6 +4,9 @@ services:
       context: ./backend
     env_file:
       - .env
+    environment:
+      UVICORN_HOST: 0.0.0.0
+      UVICORN_PORT: 8000
     ports:
       - "8000:8000"
     command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
@@ -13,6 +16,10 @@ services:
       context: ./frontend
     env_file:
       - .env
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://backend:8000
+    depends_on:
+      - backend
     ports:
       - "3000:3000"
-    command: npm run dev
+    command: npm run dev -- --hostname 0.0.0.0 --port 3000

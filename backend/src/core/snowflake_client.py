@@ -1,4 +1,5 @@
 from functools import lru_cache
+from typing import Iterator
 
 from snowflake.snowpark import Session
 
@@ -17,3 +18,19 @@ def get_session() -> Session:
         "schema": settings.snowflake_schema,
     }
     return Session.builder.configs(connection_parameters).create()
+
+
+def close_session() -> None:
+    session = get_session()
+    try:
+        session.close()
+    finally:
+        get_session.cache_clear()
+
+
+def get_db_session() -> Iterator[Session]:
+    session = get_session()
+    try:
+        yield session
+    finally:
+        close_session()
