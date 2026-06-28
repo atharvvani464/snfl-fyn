@@ -1,12 +1,20 @@
-# FinLake AI Scaffold
+# FinLake AI / sniffl
 
-This workspace contains a working scaffold based on `finlake_instructions.pdf`.
+This repository is a merged FinLake AI scaffold for Snowflake finance workflows, dashboarding, and lightweight CI checks.
 
 ## Layout
 
-- `backend/` - FastAPI service with finance overview endpoints
-- `frontend/` - Next.js App Router dashboard
+- `backend/` - FastAPI service with live-or-demo finance and cashflow endpoints
+- `frontend/` - Next.js App Router dashboard for portfolio and liquidity views
 - `snowflake/` - SQL and Snowpark assets for the Snowflake finance layer
+- `.github/workflows/` - GitHub Actions CI for backend syntax and frontend build checks
+
+## What it does
+
+- Loads finance summaries from Snowflake when credentials are present.
+- Falls back to demo portfolio and cashflow data when Snowflake is unavailable.
+- Presents a dashboard with assets, income, spend, savings rate, alerts, accounts, and recent transactions.
+- Includes Snowflake setup scripts for operational tables, budgets, dynamic tables, and analytics views.
 
 ## Run locally
 
@@ -17,10 +25,10 @@ This workspace contains a working scaffold based on `finlake_instructions.pdf`.
 
 ## Snowflake finance workflow
 
-- Run `snowflake/setup_workspace.sql` to create the database, schema, warehouse, and stage.
-- Use the files in `snowflake/pipelines/` as the starting point for transactions, budgets, and storage-layer work.
-- Replace the demo data in `backend/src/core/finance_demo.py` with live Snowflake queries once credentials are configured.
+- Run `snowflake/setup_workspace.sql` to create the database, schema, warehouse, tables, and stage.
+- Use the files in `snowflake/pipelines/` as the starting point for transactions, budgets, and dynamic tables.
+- The backend will query Snowflake when `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, and `SNOWFLAKE_PASSWORD` are set; otherwise it uses demo data.
 
-## GitHub deployment
+## GitHub
 
-This folder is not a Git repository yet. To publish it to GitHub, initialize Git here, add your remote, and push the main branch after you create the repository on GitHub.
+This repo is already initialized and pushed to `origin` on `main`.
