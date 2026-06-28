@@ -1,0 +1,23 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --background: #07111f;
+  --foreground: #eef6ff;
+}
+
+html,
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top, rgba(110, 231, 255, 0.14), transparent 28%),
+    linear-gradient(180deg, #07111f 0%, #0b1728 100%);
+  color: var(--foreground);
+}
+
+body {
+  margin: 0;
+  font-family: Inter, Arial, sans-serif;
+}
