@@ -14,6 +14,7 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 - Loads finance summaries from Snowflake when credentials are present.
 - Falls back to demo portfolio and cashflow data when Snowflake is unavailable.
 - Serves a chart-first command center with monthly run-rate telemetry, budget pressure, alerts, accounts, and transactions.
+- Serves an executive control room with a health score, board notes, priorities, risks, and a live stream feed.
 - Includes Snowflake setup scripts for the workspace, CDC stream, task pipeline, dynamic tables, Iceberg archive, and Snowpark helpers.
 
 ## Run locally
@@ -22,6 +23,12 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 2. In `backend/`, install Python packages and run `uvicorn src.main:app --reload --port 8000`.
 3. In `frontend/`, install Node packages and run `npm run dev`.
 4. Open `http://localhost:3000` for the dashboard or `http://localhost:8000/docs` for the API docs.
+
+## Demo surfaces
+
+- `/api/v1/analytics/executive-summary` returns the leadership packet used by the dashboard.
+- `/api/v1/analytics/stream` streams executive-summary updates as Server-Sent Events.
+- `/api/v1/finance/overview` returns the balance-sheet and transaction snapshot.
 
 ## Snowflake finance workflow
 
