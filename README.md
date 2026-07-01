@@ -4,7 +4,7 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 
 ## Layout
 
-- `backend/` - FastAPI service with live-or-demo finance and cashflow endpoints
+- `backend/` - FastAPI service with live or synthetic finance and cashflow endpoints
 - `frontend/` - Next.js App Router dashboard for portfolio and liquidity views
 - `snowflake/` - SQL and Snowpark assets for the Snowflake finance layer
 - `.github/workflows/` - GitHub Actions CI for backend syntax and frontend build checks
@@ -12,7 +12,7 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 ## What it does
 
 - Loads finance summaries from Snowflake when credentials are present.
-- Falls back to demo portfolio and cashflow data when Snowflake is unavailable.
+- Falls back to a synthetic leadership-grade operating model when Snowflake is unavailable.
 - Serves a chart-first command center with monthly run-rate telemetry, budget pressure, alerts, accounts, and transactions.
 - Serves an executive control room with a health score, board notes, priorities, risks, and a live stream feed.
 - Includes Snowflake setup scripts for the workspace, CDC stream, task pipeline, dynamic tables, Iceberg archive, and Snowpark helpers.
@@ -24,7 +24,7 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 3. In `frontend/`, install Node packages and run `npm run dev`.
 4. Open `http://localhost:3000` for the dashboard or `http://localhost:8000/docs` for the API docs.
 
-## Demo surfaces
+## Executive surfaces
 
 - `/api/v1/analytics/executive-summary` returns the leadership packet used by the dashboard.
 - `/api/v1/analytics/stream` streams executive-summary updates as Server-Sent Events.
@@ -35,7 +35,7 @@ This repository is a merged FinLake AI scaffold for Snowflake finance workflows,
 - Run `snowflake/setup_workspace.sql` to create the role, database, schema, warehouse, and raw stage.
 - Run `snowflake/pipelines/dynamic_tables.sql` to create the stream, ledger, task, and monthly aggregate dynamic table.
 - Run `snowflake/pipelines/iceberg_setup.sql` to provision the external volume and historical Iceberg archive table.
-- The backend will query Snowflake when `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, and `SNOWFLAKE_PASSWORD` are set; otherwise it uses demo data.
+- The backend will query Snowflake when `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER`, and `SNOWFLAKE_PASSWORD` are set; otherwise it uses synthetic operating data.
 
 ## GitHub
 

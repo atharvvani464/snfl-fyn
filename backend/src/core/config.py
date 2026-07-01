@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     snowflake_warehouse: str = "FINLAKE_COMPUTE_WH"
     snowflake_database: str = "FINLAKE_DB"
     snowflake_schema: str = "OPERATIONAL"
+    api_rate_limit_requests_per_minute: int = 180
 
 
 settings = Settings()

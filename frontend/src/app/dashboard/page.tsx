@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 type FinanceOverview = {
@@ -60,7 +60,7 @@ type ExecutiveSummary = {
   stream_status: string;
 };
 
-const demoOverview: FinanceOverview = {
+const syntheticOverview: FinanceOverview = {
   snapshot_date: "2026-06-27",
   summary: { assets: 0, income: 0, spend: 0, net_flow: 0, savings_rate: 0 },
   accounts: [],
@@ -69,12 +69,12 @@ const demoOverview: FinanceOverview = {
   alerts: [],
 };
 
-const demoExecutive: ExecutiveSummary = {
+const syntheticExecutive: ExecutiveSummary = {
   snapshot_date: "2026-06-27",
-  data_mode: "demo",
+  data_mode: "synthetic",
   health_status: "Watch",
   health_score: 0,
-  headline: "Demo stream starting up.",
+  headline: "Synthetic executive stream starting up.",
   subheadline: "Waiting for the backend executive summary.",
   assets: 0,
   income: 0,
@@ -87,7 +87,7 @@ const demoExecutive: ExecutiveSummary = {
   risks: [],
   opportunities: [],
   board_notes: [],
-  stream_status: "demo-stream",
+  stream_status: "synthetic-stream",
 };
 
 function money(value: number) {
@@ -98,27 +98,27 @@ function percent(value: number) {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-async function loadOverview(): Promise<FinanceOverview> {
+async function loadOverview(apiBaseUrl: string): Promise<FinanceOverview> {
   try {
-    const response = await fetch("/api/v1/finance/overview", { cache: "no-store" });
+    const response = await fetch(`${apiBaseUrl}/api/v1/finance/overview`, { cache: "no-store" });
     if (!response.ok) {
-      return demoOverview;
+      return syntheticOverview;
     }
     return (await response.json()) as FinanceOverview;
   } catch {
-    return demoOverview;
+    return syntheticOverview;
   }
 }
 
-async function loadExecutiveSummary(): Promise<ExecutiveSummary> {
+async function loadExecutiveSummary(apiBaseUrl: string): Promise<ExecutiveSummary> {
   try {
-    const response = await fetch("/api/v1/analytics/executive-summary", { cache: "no-store" });
+    const response = await fetch(`${apiBaseUrl}/api/v1/analytics/executive-summary`, { cache: "no-store" });
     if (!response.ok) {
-      return demoExecutive;
+      return syntheticExecutive;
     }
     return (await response.json()) as ExecutiveSummary;
   } catch {
-    return demoExecutive;
+    return syntheticExecutive;
   }
 }
 
@@ -141,11 +141,12 @@ function monthLabel(value: string) {
 
 export default function DashboardPage() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
-  const [overview, setOverview] = useState<FinanceOverview>(demoOverview);
-  const [executive, setExecutive] = useState<ExecutiveSummary>(demoExecutive);
+  const [overview, setOverview] = useState<FinanceOverview>(syntheticOverview);
+  const [executive, setExecutive] = useState<ExecutiveSummary>(syntheticExecutive);
   const [streamConnected, setStreamConnected] = useState(false);
-  const [pulseFeed, setPulseFeed] = useState<string[]>([]);
+  const [pulseFeed, setPulseFeed] = useState<Array<{ id: number; text: string }>>([]);
   const [loading, setLoading] = useState(true);
+  const pulseId = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,7 +158,8 @@ export default function DashboardPage() {
         const payload = JSON.parse(message.data) as ExecutiveSummary;
         setExecutive(payload);
         setStreamConnected(true);
-        setPulseFeed((current) => [`${payload.snapshot_date} · ${payload.health_status} · ${payload.stream_status}`, ...current].slice(0, 5));
+        const text = `${payload.snapshot_date} · ${payload.health_status} · ${payload.stream_status}`;
+        setPulseFeed((current) => [{ id: pulseId.current += 1, text }, ...current].slice(0, 5));
       } catch {
         setStreamConnected(false);
       }
@@ -169,8 +171,8 @@ export default function DashboardPage() {
 
     async function load() {
       const [overviewResult, executiveResult] = await Promise.all([
-        loadOverview(),
-        loadExecutiveSummary(),
+        loadOverview(apiBaseUrl),
+        loadExecutiveSummary(apiBaseUrl),
       ]);
       if (!cancelled) {
         setOverview(overviewResult);
@@ -225,7 +227,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.35em] text-cyan-200/70">
               <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1 text-cyan-100">FinLake AI</span>
               <span>Executive Control Room</span>
-              <span>{executive.data_mode === "live" ? "Live Snowflake stream" : "Demo stream"}</span>
+              <span>{executive.data_mode === "live" ? "Live Snowflake stream" : "Synthetic leadership stream"}</span>
               <span className={streamConnected ? "text-emerald-300" : "text-amber-300"}>{streamConnected ? "stream connected" : "stream reconnecting"}</span>
             </div>
             <h1 className="font-display mt-5 max-w-3xl text-4xl font-semibold tracking-tight text-white md:text-6xl">{executive.headline}</h1>
@@ -322,7 +324,7 @@ export default function DashboardPage() {
             <div className="mt-6 rounded-2xl border border-white/10 bg-white/5 p-4">
               <p className="text-xs uppercase tracking-[0.28em] text-slate-400">Live stream</p>
               <div className="mt-3 space-y-2 text-sm text-slate-200">
-                {pulseFeed.length ? pulseFeed.map((pulse) => <div key={pulse}>{pulse}</div>) : <div>Listening for Snowflake or demo stream pulses.</div>}
+                {pulseFeed.length ? pulseFeed.map((pulse) => <div key={pulse.id}>{pulse.text}</div>) : <div>Listening for Snowflake or synthetic stream pulses.</div>}
               </div>
             </div>
           </article>

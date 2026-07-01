@@ -75,10 +75,13 @@ def _overview() -> dict[str, object]:
 
 
 def _data_mode(overview: dict[str, object]) -> str:
+    mode = overview.get("data_mode")
+    if isinstance(mode, str) and mode:
+        return mode
     alerts = overview.get("alerts", [])
     if alerts and isinstance(alerts[0], str) and alerts[0].startswith("Live Snowflake data loaded"):
         return "live"
-    return "demo"
+    return "synthetic"
 
 
 def _build_aggregates(overview: dict[str, object]) -> list[FinancialAggregateResponse]:
@@ -132,7 +135,7 @@ def _build_executive_payload() -> ExecutiveSummaryResponse:
         health_status=health_status,
         health_score=health_score,
         headline=headline,
-        subheadline="Board packet synthesized from live Snowflake telemetry or demo streaming data.",
+        subheadline="Board packet synthesized from live Snowflake telemetry or synthetic leadership data.",
         assets=float(summary["assets"]),
         income=float(summary["income"]),
         spend=float(summary["spend"]),
@@ -144,7 +147,7 @@ def _build_executive_payload() -> ExecutiveSummaryResponse:
         risks=risks,
         opportunities=opportunities,
         board_notes=board_notes,
-        stream_status="streaming" if data_mode == "live" else "demo-stream",
+        stream_status="streaming" if data_mode == "live" else "synthetic-stream",
     )
 
 

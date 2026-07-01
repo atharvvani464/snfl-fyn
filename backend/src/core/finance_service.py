@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from collections import defaultdict
 
 from src.core.config import settings
-from src.core.finance_demo import ACCOUNT_BALANCES, DEMO_TRANSACTIONS, build_finance_overview_from_rows
+from src.core.finance_demo import SYNTHETIC_ACCOUNTS, SYNTHETIC_TRANSACTIONS, build_finance_overview_from_rows
 
 
 @dataclass(frozen=True)
@@ -108,6 +108,7 @@ def _load_live_overview() -> dict[str, object]:
 
         return {
             "snapshot_date": str(summary_row["SNAPSHOT_DATE"]),
+            "data_mode": "live",
             "summary": {
                 "assets": float(summary_row["ASSETS"]),
                 "income": float(summary_row["INCOME"]),
@@ -157,7 +158,7 @@ def build_finance_overview() -> dict[str, object]:
         except Exception:
             pass
 
-    return build_finance_overview_from_rows(ACCOUNT_BALANCES, DEMO_TRANSACTIONS)
+    return build_finance_overview_from_rows(SYNTHETIC_ACCOUNTS, SYNTHETIC_TRANSACTIONS, data_mode="synthetic")
 
 
 def build_cashflow_overview() -> list[dict[str, object]]:
