@@ -8,8 +8,17 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from src.core.executive_insights import (
+    CategoryInsight,
+    ExecutiveItem,
+    build_risks,
+    health_score,
+    health_status,
+    headline as executive_headline,
+)
 from src.core.finance_service import build_finance_overview
 from src.core.finance_service import build_cashflow_series
+from src.core.forecast import CashflowPoint, ForecastResponse, build_forecast
 
 router = APIRouter()
 
@@ -21,27 +30,6 @@ class FinancialAggregateResponse(BaseModel):
     transaction_count: int
     total_income: float
     total_expenses: float
-
-
-class CashflowPoint(BaseModel):
-    month_start: str
-    inflow: float
-    outflow: float
-    net_flow: float
-
-
-class ExecutiveItem(BaseModel):
-    title: str
-    detail: str
-    impact: str
-
-
-class CategoryInsight(BaseModel):
-    category: str
-    spent: float
-    income: float
-    budget: float | None
-    variance: float | None
 
 
 class ExecutiveSummaryResponse(BaseModel):
@@ -120,21 +108,21 @@ def _build_executive_payload() -> ExecutiveSummaryResponse:
     categories = [CategoryInsight(**row) for row in sorted(overview["category_breakdown"], key=lambda item: item["spent"], reverse=True)]
     top_categories = categories[:5]
     data_mode = _data_mode(overview)
-    health_score = _health_score(float(summary["savings_rate"]), float(summary["net_flow"]), float(summary["assets"]))
-    health_status = _health_status(health_score, float(summary["savings_rate"]), float(summary["net_flow"]))
-    headline = _headline(health_status, summary)
+    score = health_score(float(summary["savings_rate"]), float(summary["net_flow"]), float(summary["assets"]))
+    status = health_status(score, float(summary["savings_rate"]), float(summary["net_flow"]))
+    headline_text = executive_headline(status, summary)
 
     priorities = _build_priorities(top_categories, summary)
-    risks = _build_risks(top_categories, summary, health_score)
+    risks = build_risks(top_categories, summary, score)
     opportunities = _build_opportunities(top_categories, summary)
     board_notes = _build_board_notes(data_mode, summary, top_categories)
 
     return ExecutiveSummaryResponse(
         snapshot_date=str(overview["snapshot_date"]),
         data_mode=data_mode,
-        health_status=health_status,
-        health_score=health_score,
-        headline=headline,
+        health_status=status,
+        health_score=score,
+        headline=headline_text,
         subheadline="Board packet synthesized from live Snowflake telemetry or synthetic leadership data.",
         assets=float(summary["assets"]),
         income=float(summary["income"]),
@@ -149,33 +137,6 @@ def _build_executive_payload() -> ExecutiveSummaryResponse:
         board_notes=board_notes,
         stream_status="streaming" if data_mode == "live" else "synthetic-stream",
     )
-
-
-def _headline(health_status: str, summary: dict[str, object]) -> str:
-    savings_rate = float(summary["savings_rate"])
-    net_flow = float(summary["net_flow"])
-    if net_flow >= 0 and savings_rate >= 0.2:
-        return f"Healthy operating profile with {savings_rate:.1%} savings rate and positive net flow."
-    if health_status == "Watch":
-        return "Cash discipline needs attention before the next allocation cycle."
-    return "Operating state is balanced but benefits from tighter category control."
-
-
-def _health_score(savings_rate: float, net_flow: float, assets: float) -> int:
-    base = 48 + int(savings_rate * 120)
-    if net_flow > 0:
-        base += 10
-    if assets > 1_000_000:
-        base += 8
-    return max(0, min(100, base))
-
-
-def _health_status(score: int, savings_rate: float, net_flow: float) -> str:
-    if score >= 80 and savings_rate >= 0.2 and net_flow > 0:
-        return "Healthy"
-    if score >= 62 and net_flow >= 0:
-        return "Stable"
-    return "Watch"
 
 
 def _build_priorities(categories: list[CategoryInsight], summary: dict[str, object]) -> list[ExecutiveItem]:
@@ -207,28 +168,6 @@ def _build_priorities(categories: list[CategoryInsight], summary: dict[str, obje
             )
         )
     return priorities[:3]
-
-
-def _build_risks(categories: list[CategoryInsight], summary: dict[str, object], health_score: int) -> list[ExecutiveItem]:
-    risks: list[ExecutiveItem] = []
-    if health_score < 70:
-        risks.append(
-            ExecutiveItem(
-                title="Operating margin tightening",
-                detail=f"Net flow is {float(summary['net_flow']):,.0f}, so the margin buffer is not yet generous.",
-                impact="Leadership should watch the next allocation cycle closely.",
-            )
-        )
-    if categories:
-        lead = categories[0]
-        risks.append(
-            ExecutiveItem(
-                title=f"Concentration in {lead.category}",
-                detail=f"This category accounts for the largest spend block at {lead.spent:,.0f}.",
-                impact="A single category can distort the monthly plan if it accelerates unexpectedly.",
-            )
-        )
-    return risks[:2]
 
 
 def _build_opportunities(categories: list[CategoryInsight], summary: dict[str, object]) -> list[ExecutiveItem]:
@@ -285,6 +224,11 @@ def metrics_summary() -> list[FinancialAggregateResponse]:
 @router.get("/executive-summary", response_model=ExecutiveSummaryResponse)
 def executive_summary() -> ExecutiveSummaryResponse:
     return _build_executive_payload()
+
+
+@router.get("/forecast", response_model=ForecastResponse)
+def forecast() -> ForecastResponse:
+    return build_forecast()
 
 
 @router.get("/stream")

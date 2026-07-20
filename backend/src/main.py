@@ -5,13 +5,14 @@ from fastapi import Depends
 from src.api.v1.endpoints.analytics import router as analytics_router
 from src.api.v1.endpoints.chat import router as chat_router
 from src.api.v1.endpoints.finance import router as finance_router
+from src.core.config import settings
 from src.core.rate_limit import enforce_rate_limit
 
 app = FastAPI(title="FinLake AI API")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[origin.strip() for origin in settings.cors_allow_origins.split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

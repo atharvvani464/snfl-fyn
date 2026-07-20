@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from src.core.finance_demo import build_finance_overview
+from src.core.finance_service import build_finance_overview
 
 router = APIRouter()
 

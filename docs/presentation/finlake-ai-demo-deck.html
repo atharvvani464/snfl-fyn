@@ -1,0 +1,835 @@
+<title>FinLake AI — Leadership Demo Deck</title>
+<style>
+  :root {
+    --void: #05070f;
+    --void-2: #0a0f1e;
+    --panel: rgba(150, 190, 255, 0.055);
+    --panel-strong: rgba(150, 190, 255, 0.10);
+    --panel-border: rgba(150, 190, 255, 0.16);
+    --ink: #eef3fc;
+    --mist: #93a6c9;
+    --mist-dim: #5c6d8c;
+    --current: #2dd7e6;
+    --current-2: #3b82f6;
+    --thrive: #4ade80;
+    --caution: #fbbf24;
+    --alert: #fb7185;
+
+    --font-display: -apple-system, "SF Pro Display", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --font-body: -apple-system, "SF Pro Text", "Segoe UI", Roboto, Arial, sans-serif;
+    --font-mono: "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--void);
+    color: var(--ink);
+    font-family: var(--font-body);
+    height: 100%;
+    overflow: hidden;
+  }
+
+  ::selection { background: rgba(45, 215, 230, 0.28); color: var(--ink); }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+  button:focus-visible, .dot:focus-visible {
+    outline: 2px solid var(--current);
+    outline-offset: 2px;
+  }
+
+  .deck {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(45, 215, 230, 0.16), transparent 32%),
+      radial-gradient(circle at 88% 92%, rgba(59, 130, 246, 0.14), transparent 34%),
+      radial-gradient(circle at 85% 10%, rgba(45, 215, 230, 0.08), transparent 28%),
+      linear-gradient(180deg, var(--void-2), var(--void) 60%);
+    background-size: 140% 140%, 140% 140%, 140% 140%, 100% 100%;
+    animation: drift 42s ease-in-out infinite alternate;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ambient { animation: none; }
+  }
+  @keyframes drift {
+    0%   { background-position: 0% 0%, 100% 100%, 100% 0%, 0 0; }
+    100% { background-position: 8% 6%, 92% 94%, 90% 4%, 0 0; }
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5vh 6vw;
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slide { transition: opacity 0.15s linear; transform: none; }
+  }
+
+  .slide-inner {
+    width: 100%;
+    max-width: 1080px;
+    max-height: 84vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--current);
+    margin: 0 0 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 22px;
+    height: 1px;
+    background: var(--current);
+    display: inline-block;
+  }
+
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2.4rem, 5vw, 4.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.04; }
+  h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 700; letter-spacing: -0.015em; line-height: 1.12; margin-bottom: 1.4rem; }
+  h3 { font-size: 1.05rem; font-weight: 600; }
+
+  p { line-height: 1.65; color: var(--mist); max-width: 62ch; }
+  p.lede { font-size: 1.18rem; color: var(--ink); max-width: 58ch; }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--mist);
+    white-space: nowrap;
+  }
+  .tag.thrive { color: var(--thrive); border-color: rgba(74, 222, 128, 0.3); background: rgba(74, 222, 128, 0.08); }
+  .tag.current { color: var(--current); border-color: rgba(45, 215, 230, 0.32); background: rgba(45, 215, 230, 0.08); }
+  .tag.caution { color: var(--caution); border-color: rgba(251, 191, 36, 0.3); background: rgba(251, 191, 36, 0.08); }
+  .tag.alert { color: var(--alert); border-color: rgba(251, 113, 133, 0.3); background: rgba(251, 113, 133, 0.08); }
+
+  .panel {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 1.5rem 1.6rem;
+    backdrop-filter: blur(6px);
+  }
+  .panel.strong { background: var(--panel-strong); }
+
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  /* ---------- Title slide ---------- */
+  .title-slide { text-align: left; }
+  .title-mark {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.3em;
+    color: var(--mist-dim);
+    text-transform: uppercase;
+    margin-bottom: 1.6rem;
+  }
+  .title-slide h1 {
+    background: linear-gradient(100deg, var(--ink) 30%, var(--current) 78%, var(--current-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .title-sub { margin-top: 1.1rem; font-size: 1.2rem; color: var(--mist); max-width: 46ch; }
+  .title-meta {
+    margin-top: 3rem;
+    display: flex;
+    gap: 2.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--mist-dim);
+  }
+  .title-meta strong { color: var(--mist); font-weight: 500; }
+
+  /* ---------- Generic grids ---------- */
+  .cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2rem; align-items: start; }
+  .cols-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2rem; }
+  .stack { display: flex; flex-direction: column; gap: 0.9rem; }
+
+  /* ---------- Pillars (slide 3) ---------- */
+  .pillar {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 1rem;
+    align-items: start;
+  }
+  .pillar-index {
+    font-family: var(--font-mono);
+    color: var(--current);
+    font-size: 0.85rem;
+    padding-top: 0.15rem;
+  }
+  .pillar h3 { margin-bottom: 0.3rem; }
+  .pillar p { font-size: 0.94rem; }
+
+  /* ---------- KPI tiles ---------- */
+  .kpi-tile {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 1rem 1.15rem;
+  }
+  .kpi-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--mist-dim); }
+  .kpi-value { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; margin-top: 0.4rem; color: var(--ink); }
+  .kpi-value.thrive { color: var(--thrive); }
+  .kpi-value.current { color: var(--current); }
+
+  /* ---------- Chart bars (slide 5) ---------- */
+  .chart-wrap { display: flex; align-items: flex-end; gap: 1.4rem; height: 150px; padding-top: 1rem; }
+  .chart-col { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; flex: 1; height: 100%; justify-content: flex-end; }
+  .chart-bars { display: flex; gap: 5px; align-items: flex-end; height: 100%; }
+  .bar { width: 16px; border-radius: 4px 4px 0 0; }
+  .bar.inflow { background: linear-gradient(180deg, var(--current), var(--current-2)); }
+  .bar.outflow { background: rgba(251, 146, 60, 0.75); }
+  .chart-month { font-family: var(--font-mono); font-size: 0.72rem; color: var(--mist-dim); }
+
+  /* ---------- Chat mock (slide 6) ---------- */
+  .chat-bubble { border-radius: 16px; padding: 0.85rem 1.05rem; max-width: 86%; }
+  .chat-q { background: rgba(45, 215, 230, 0.08); border: 1px solid rgba(45, 215, 230, 0.18); align-self: flex-end; font-size: 0.92rem; }
+  .chat-a { background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border); font-size: 0.92rem; }
+  .chat-a p { color: var(--ink); margin: 0; font-size: 0.92rem; }
+  .chat-meta { display: flex; gap: 0.5rem; margin-top: 0.6rem; flex-wrap: wrap; }
+  .citation-chip {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--mist);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 0.18rem 0.55rem;
+  }
+  .chat-stream { display: flex; flex-direction: column; gap: 0.9rem; }
+
+  /* ---------- Architecture diagram (slide 9) ---------- */
+  .arch-row { display: flex; align-items: center; justify-content: center; gap: 0; margin: 2rem 0; }
+  .arch-node {
+    border: 1px solid var(--panel-border);
+    background: var(--panel-strong);
+    border-radius: 16px;
+    padding: 1.1rem 1.3rem;
+    text-align: center;
+    min-width: 150px;
+  }
+  .arch-node .kpi-label { margin-bottom: 0.35rem; }
+  .arch-node strong { font-family: var(--font-display); font-size: 1.02rem; }
+  .arch-link { width: 60px; height: 1px; background: linear-gradient(90deg, var(--current), var(--current-2)); position: relative; }
+  .arch-link::after {
+    content: "";
+    position: absolute; right: -1px; top: 50%; transform: translateY(-50%);
+    width: 0; height: 0;
+    border-top: 4px solid transparent; border-bottom: 4px solid transparent;
+    border-left: 6px solid var(--current-2);
+  }
+
+  /* ---------- Capability grid (slide 10) ---------- */
+  .cap-card { border: 1px solid var(--panel-border); background: var(--panel); border-radius: 14px; padding: 0.95rem 1.1rem; }
+  .cap-object { font-family: var(--font-mono); font-size: 0.82rem; color: var(--current); display: block; margin-bottom: 0.3rem; }
+  .cap-desc { font-size: 0.84rem; color: var(--mist); margin: 0; }
+
+  /* ---------- Code / JSON block ---------- */
+  .code-block {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    background: rgba(0,0,0,0.35);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 1rem 1.2rem;
+    color: #b7e6ec;
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-block .k { color: var(--mist); }
+  .code-block .v { color: var(--current); }
+  .code-block .s { color: var(--thrive); }
+
+  /* ---------- Lists ---------- */
+  .check-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+  .check-list li { display: flex; gap: 0.75rem; align-items: flex-start; font-size: 0.98rem; color: var(--ink); }
+  .check-list li::before {
+    content: "";
+    flex-shrink: 0;
+    width: 8px; height: 8px;
+    margin-top: 0.5rem;
+    border-radius: 2px;
+    background: var(--current);
+    transform: rotate(45deg);
+  }
+  .check-list p { margin: 0.15rem 0 0; font-size: 0.86rem; }
+
+  .roadmap-row { display: flex; gap: 1rem; align-items: baseline; padding: 0.85rem 0; border-bottom: 1px solid var(--panel-border); }
+  .roadmap-row:last-child { border-bottom: none; }
+  .roadmap-tag { font-family: var(--font-mono); font-size: 0.7rem; color: var(--mist-dim); min-width: 90px; }
+
+  /* ---------- Controls ---------- */
+  .controls {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    padding: 0.6rem 0.9rem;
+    background: rgba(8, 12, 24, 0.72);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+  }
+  .nav-btn {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--panel-border);
+    background: transparent;
+    color: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .nav-btn:hover { background: rgba(45, 215, 230, 0.1); border-color: rgba(45, 215, 230, 0.35); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .nav-btn svg { width: 16px; height: 16px; }
+
+  .progress-wrap { width: 130px; height: 3px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--current), var(--current-2)); width: 6.6%; transition: width 0.4s ease; }
+
+  .counter { font-family: var(--font-mono); font-size: 0.78rem; color: var(--mist); min-width: 46px; text-align: center; }
+
+  .notes-btn {
+    display: flex; align-items: center; gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid var(--panel-border);
+    background: transparent;
+    color: var(--mist);
+    padding: 0.42rem 0.85rem;
+    font-size: 0.78rem;
+  }
+  .notes-btn[aria-pressed="true"] { color: var(--current); border-color: rgba(45, 215, 230, 0.4); background: rgba(45, 215, 230, 0.08); }
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 4px;
+    padding: 0.05rem 0.32rem;
+  }
+
+  /* ---------- Notes drawer ---------- */
+  .notes-drawer {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 9;
+    background: rgba(6, 9, 18, 0.94);
+    border-top: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    transform: translateY(100%);
+    transition: transform 0.35s ease;
+    max-height: 42vh;
+  }
+  .notes-drawer.open { transform: translateY(0); }
+  .notes-drawer-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1.4rem 2rem 5.4rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+  }
+  .notes-track { min-width: 0; }
+  .notes-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  .notes-track.business .notes-label { color: var(--thrive); }
+  .notes-track.technical .notes-label { color: var(--current); }
+  .notes-track p { color: var(--ink); font-size: 0.92rem; margin: 0; max-width: none; }
+  .notes-content { display: none; }
+
+  @media (max-width: 820px) {
+    .cols-2, .cols-3 { grid-template-columns: 1fr; }
+    .notes-drawer-inner { grid-template-columns: 1fr; }
+    .arch-row { flex-direction: column; }
+    .arch-link { width: 1px; height: 30px; }
+  }
+</style>
+
+<div class="deck" id="deck">
+  <div class="ambient" aria-hidden="true"></div>
+
+  <!-- 1. TITLE -->
+  <section class="slide title-slide">
+    <div class="slide-inner">
+      <div class="title-mark">Snowflake &nbsp;·&nbsp; Generative AI &nbsp;·&nbsp; Enterprise Finance</div>
+      <h1>FinLake&nbsp;AI</h1>
+      <p class="title-sub">An executive control room for enterprise finance — built on Snowflake, grounded by generative AI, and honest about which one answered your question.</p>
+      <div class="title-meta">
+        <div>Presented by <strong>[Your Name]</strong> · Solution Architecture</div>
+        <div><strong>2026-07-18</strong></div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Open by naming the audience's actual pain: they currently wait on finance to compile numbers. Promise: by the end of this deck they'll have seen the app answer a real question live.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>Full stack: Next.js 15 (App Router) frontend, FastAPI backend, Snowflake data/AI layer. Everything shown after slide 4 was captured from a real CLI run today — see docs/demo-verification.md.</p></div>
+    </div>
+  </section>
+
+  <!-- 2. THE PROBLEM -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">The problem</div>
+      <h2>Financial visibility lags the business</h2>
+      <div class="cols-2">
+        <div class="panel">
+          <p class="lede" style="max-width:none">Numbers live in spreadsheets that refresh on someone's schedule — not the market's.</p>
+        </div>
+        <ul class="check-list">
+          <li>Leadership reviews last month's close, not this week's signal</li>
+          <li>Budget drift and category concentration surface in a meeting, not the moment they happen</li>
+          <li>Every ad-hoc question ("what's our biggest exposure right now?") means waiting on an analyst</li>
+        </ul>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Ask the room: "How old is the number you'd quote right now if I asked your cash position?" That lag is the cost we're removing.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>This maps directly to the architecture choice on slide 9: a live SSE stream plus Snowflake Streams/Tasks/Dynamic Tables means the underlying data model is designed for continuous refresh, not batch export.</p></div>
+    </div>
+  </section>
+
+  <!-- 3. THE SOLUTION -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">The solution</div>
+      <h2>One control room. Three pillars.</h2>
+      <p class="lede" style="margin-bottom:2.2rem">See the business, ask it questions in plain English, and see where it's headed — all in the same place.</p>
+      <div class="stack">
+        <div class="pillar"><div class="pillar-index">01</div><div><h3>Live executive dashboard</h3><p>Health score, cash flow, budget pressure, and board notes — refreshed continuously, not exported monthly.</p></div></div>
+        <div class="pillar"><div class="pillar-index">02</div><div><h3>Ask FinLake</h3><p>A GenAI copilot grounded in your actual numbers — every answer cites the figures it used.</p></div></div>
+        <div class="pillar"><div class="pillar-index">03</div><div><h3>Forecasting</h3><p>Snowflake-native machine learning projects next month's burn rate from real trend data.</p></div></div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>These three pillars map to three questions every leader asks: "Where do we stand? What do I need to know? Where are we headed?" This deck answers all three with the same product.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>Pillar 1 = REST + SSE over synthetic/live Snowflake data. Pillar 2 = Cortex COMPLETE (live) or a grounded local reasoning engine (offline). Pillar 3 = a Snowpark ML stored procedure (live) or closed-form OLS (offline). Same response contract either way.</p></div>
+    </div>
+  </section>
+
+  <!-- 4. LIVE DEMO RECAP -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Verified today · 2026-07-18</div>
+      <h2>This is real output, not a mockup</h2>
+      <p style="margin-bottom:1.6rem">Captured by running the actual backend and frontend from the command line minutes before this deck was built. Full transcript: <code style="font-family:var(--font-mono);color:var(--current)">docs/demo-verification.md</code>.</p>
+      <div class="panel strong">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem;margin-bottom:1.2rem">
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap">
+            <span class="tag current">FinLake AI</span>
+            <span class="tag">Executive Control Room</span>
+            <span class="tag">Synthetic leadership stream</span>
+          </div>
+          <span class="tag thrive">● stream connected</span>
+        </div>
+        <h3 style="font-size:1.5rem;margin-bottom:0.5rem">Healthy operating profile with 49.2% savings rate and positive net flow.</h3>
+        <div class="cols-3" style="margin-top:1.4rem">
+          <div class="kpi-tile"><div class="kpi-label">Assets</div><div class="kpi-value">$2.1235B</div></div>
+          <div class="kpi-tile"><div class="kpi-label">Net flow</div><div class="kpi-value thrive">$45,970,000</div></div>
+          <div class="kpi-tile"><div class="kpi-label">Health score</div><div class="kpi-value current">100/100</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Pause here. Say plainly: "Everything on this slide came from actually running the app ten minutes ago — I'll show you live if you want, right now."</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>curl http://localhost:8001/api/v1/analytics/executive-summary, synthetic mode (no Snowflake credentials in this environment). data_mode/health_score/headline fields shown verbatim.</p></div>
+    </div>
+  </section>
+
+  <!-- 5. DASHBOARD WALKTHROUGH -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Pillar 01</div>
+      <h2>The executive dashboard</h2>
+      <div class="cols-2">
+        <div>
+          <p style="margin-bottom:1rem">Three months of real cash flow, rendered live:</p>
+          <div class="panel">
+            <div class="chart-wrap">
+              <div class="chart-col"><div class="chart-bars"><div class="bar inflow" style="height:86%"></div><div class="bar outflow" style="height:39%"></div></div><div class="chart-month">2026-04</div></div>
+              <div class="chart-col"><div class="chart-bars"><div class="bar inflow" style="height:100%"></div><div class="bar outflow" style="height:49%"></div></div><div class="chart-month">2026-05</div></div>
+              <div class="chart-col"><div class="chart-bars"><div class="bar inflow" style="height:66%"></div><div class="bar outflow" style="height:40%"></div></div><div class="chart-month">2026-06</div></div>
+            </div>
+          </div>
+        </div>
+        <ul class="check-list">
+          <li>Board packet<p>Health score ring + auto-generated notes leadership can read in seconds</p></li>
+          <li>Priorities, risks, opportunities<p>Translated into decision language, not raw data</p></li>
+          <li>Budget pressure<p>Category-level variance against target, ranked by spend</p></li>
+          <li>Accounts &amp; transactions<p>Live liquidity snapshot and recent ledger activity</p></li>
+        </ul>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>This is designed for a 10-second glance in a leadership meeting, not a data dive — the whole point is decision language over raw tables.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>Frontend is componentized: HeroHeader, KpiTiles, CashflowChart, BoardPacket, PriorityPanel, RiskOpportunityPanel, BudgetPressure — each a standalone React component under frontend/src/components/, fed by one SSE subscription in dashboard/page.tsx.</p></div>
+    </div>
+  </section>
+
+  <!-- 6. ASK FINLAKE -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Pillar 02 · GenAI</div>
+      <h2>Ask FinLake</h2>
+      <p style="margin-bottom:1.4rem">Plain-English questions, answered from the live snapshot — with receipts.</p>
+      <div class="chat-stream">
+        <div class="chat-bubble chat-q">Are we over budget anywhere?</div>
+        <div class="chat-bubble chat-a panel">
+          <p>2 categories are running over budget: tax ($1,600,000 over), treasury ($1,890,000 over).</p>
+          <div class="chat-meta">
+            <span class="tag">local-rules · synthetic</span>
+            <span class="citation-chip">tax variance: -$1,600,000</span>
+            <span class="citation-chip">treasury variance: -$1,890,000</span>
+          </div>
+        </div>
+        <div class="chat-bubble chat-q">What's the cash flow trend and forecast for next month?</div>
+        <div class="chat-bubble chat-a panel">
+          <p>Latest month (2026-06) net flow is $9,590,000, softening versus the prior month. Projected next-month burn is $16,246,667 (increasing).</p>
+          <div class="chat-meta">
+            <span class="tag">local-rules · synthetic</span>
+            <span class="citation-chip">Forecast burn: $16,246,667</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>This is the moment to actually type a question live if presenting from a running instance — "what's our biggest spend category?" lands well. It always tells you if it used live AI or the offline engine — nothing is faked.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>POST /api/v1/chat/ask. Live: grounded prompt → SNOWFLAKE.CORTEX.COMPLETE('mixtral-8x7b', prompt) via Snowpark session.sql. Offline: an ordered intent matcher (backend/src/core/chat_engine.py) pulls real numbers from the same finance_service snapshot and returns citations — same response contract, engine field differs.</p></div>
+    </div>
+  </section>
+
+  <!-- 7. FORECASTING -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Pillar 03 · Forecasting</div>
+      <h2>Not just what happened — what's coming</h2>
+      <div class="cols-2">
+        <div>
+          <p class="lede" style="margin-bottom:1.2rem">A next-month burn-rate projection, generated from real trend data every time the page loads.</p>
+          <ul class="check-list">
+            <li>Live mode<p>Snowpark ML — a real LinearRegression stored procedure running inside Snowflake</p></li>
+            <li>Offline mode<p>A hand-rolled closed-form regression — same math, zero extra dependencies</p></li>
+          </ul>
+        </div>
+        <div class="panel strong">
+          <div class="kpi-label">Predicted burn · 2026-07</div>
+          <div class="kpi-value current" style="font-size:2.4rem">$16,246,667</div>
+          <div style="display:flex;gap:0.6rem;margin-top:0.9rem">
+            <span class="tag alert">↑ increasing</span>
+            <span class="tag">moderate confidence</span>
+            <span class="tag">3 months of history</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Frame this as "an early warning, not a guess" — leadership sees spend accelerating before it shows up in next month's close.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>GET /api/v1/analytics/forecast. Regresses monthly outflow against month index; guards n&lt;2 exactly like the live Snowpark ML procedure. trend_confidence scales with historical_points_used. Verified output captured today: predicted_next_month_burn=16246666.67.</p></div>
+    </div>
+  </section>
+
+  <!-- 8. BUSINESS VALUE -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Why it matters</div>
+      <h2>What this changes for leadership</h2>
+      <div class="cols-2">
+        <ul class="check-list">
+          <li>Minutes, not days<p>Ask a question and get a grounded answer instead of filing a request with finance</p></li>
+          <li>Earlier signal<p>Budget drift and category concentration surface the moment they happen, not at month-end close</p></li>
+        </ul>
+        <ul class="check-list">
+          <li>Forward-looking<p>A live forecast sits next to the historicals, not in a separate spreadsheet</p></li>
+          <li>Trustworthy by design<p>Every AI answer discloses whether it was live Cortex or the offline engine — no exaggerated claims</p></li>
+        </ul>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>These are directional value drivers from this build, not a measured ROI study — be honest about that if asked; the point today is capability, not a case study.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>The "trustworthy by design" point is architectural, not marketing: data_mode and engine are first-class fields on every AI response, enforced by the Pydantic response models, not something the frontend infers.</p></div>
+    </div>
+  </section>
+
+  <!-- 9. ARCHITECTURE -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">How it's built</div>
+      <h2>Architecture at a glance</h2>
+      <div class="arch-row">
+        <div class="arch-node"><div class="kpi-label">Frontend</div><strong>Next.js 15</strong></div>
+        <div class="arch-link"></div>
+        <div class="arch-node"><div class="kpi-label">API</div><strong>FastAPI</strong></div>
+        <div class="arch-link"></div>
+        <div class="arch-node"><div class="kpi-label">Data + AI</div><strong>Snowflake</strong></div>
+      </div>
+      <p class="lede" style="margin:1.8rem auto 0;text-align:center">The app always renders: it uses live Snowflake data when connected, and a realistic synthetic operating model when it isn't — so a demo never looks broken, and a leadership review never waits on a data team.</p>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>This dual-mode design is exactly why we could run this whole deck's numbers today without a live Snowflake account provisioned — the same resilience applies in production if a connection ever hiccups.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>finance_service.build_finance_overview() tries the live Snowpark path, catches and logs any failure, and falls back to the synthetic model — with data_mode surfaced end to end so nothing is silently mislabeled.</p></div>
+    </div>
+  </section>
+
+  <!-- 10. SNOWFLAKE DEEP DIVE -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">For the architects in the room</div>
+      <h2>Built on the Snowflake Data Cloud</h2>
+      <div class="cols-3">
+        <div class="cap-card"><span class="cap-object">TX_STREAM → PROCESS_TX_STREAM_TASK</span><p class="cap-desc">Streams + Tasks: append-only CDC pipeline into the transaction ledger</p></div>
+        <div class="cap-card"><span class="cap-object">MONTHLY_BUDGET_AGGREGATES</span><p class="cap-desc">Dynamic Table: auto-refreshing category aggregates, 1-minute target lag</p></div>
+        <div class="cap-card"><span class="cap-object">CLASSIFY_TRANSACTION_LLM</span><p class="cap-desc">Cortex COMPLETE: LLM merchant categorization, no external API call</p></div>
+        <div class="cap-card"><span class="cap-object">FORECAST_NEXT_MONTH_BURN_RATE</span><p class="cap-desc">Snowpark ML: LinearRegression stored procedure, runs inside the warehouse</p></div>
+        <div class="cap-card"><span class="cap-object">LEDGER_SEARCH_SERVICE</span><p class="cap-desc">Cortex Search: semantic search over individual ledger transactions</p></div>
+        <div class="cap-card"><span class="cap-object">HISTORICAL_ARCHIVE_ICEBERG</span><p class="cap-desc">Apache Iceberg table over external volume for low-cost cold storage</p></div>
+        <div class="cap-card"><span class="cap-object">FINLAKE_DB_SANDBOX</span><p class="cap-desc">Zero-copy database clone for risk-free testing against production-shaped data</p></div>
+        <div class="cap-card"><span class="cap-object">FINLAKE_ENGINEER · FINLAKE_COMPUTE_WH</span><p class="cap-desc">Dedicated role and auto-suspend/auto-resume XSMALL warehouse</p></div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Skip the object names for a non-technical room — the one-line version is "this runs natively inside the same Snowflake account that already holds the company's data, nothing leaves it."</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>All eight objects are defined in snowflake/setup_workspace.sql, pipelines/dynamic_tables.sql, pipelines/iceberg_setup.sql, and pipelines/cortex_intelligence.sql — real DDL, not diagrams. Sign convention was audited and fixed (positive amount = income) before the forecast procedure was built on top of it.</p></div>
+    </div>
+  </section>
+
+  <!-- 11. GENAI IMPLEMENTATION DETAIL -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">GenAI, honestly</div>
+      <h2>Never claims live AI when it isn't</h2>
+      <p style="margin-bottom:1.2rem">Every Ask FinLake response carries the same two fields, live or offline:</p>
+      <div class="cols-2">
+        <div class="code-block"><span class="k">// live mode</span>
+{
+  <span class="k">"data_mode"</span>: <span class="s">"live"</span>,
+  <span class="k">"engine"</span>: <span class="s">"cortex"</span>,
+  <span class="k">"answer"</span>: <span class="s">"..."</span>,
+  <span class="k">"citations"</span>: [<span class="v">...</span>]
+}</div>
+        <div class="code-block"><span class="k">// offline mode</span>
+{
+  <span class="k">"data_mode"</span>: <span class="s">"synthetic"</span>,
+  <span class="k">"engine"</span>: <span class="s">"local-rules"</span>,
+  <span class="k">"answer"</span>: <span class="s">"Savings rate is 49.2%..."</span>,
+  <span class="k">"citations"</span>: [<span class="v">"Savings rate: 49.2%"</span>]
+}</div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>This is a governance point as much as a technical one: leadership can trust the badge on every answer instead of wondering if a number was "AI-washed."</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>engine gates the "live AI" UI badge; data_mode gates the "live data" badge — independent, because a Cortex call can fail while the underlying data load still succeeded (falls back to engine=local-rules with data_mode still live).</p></div>
+    </div>
+  </section>
+
+  <!-- 12. SECURITY & RELIABILITY -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Not a prototype</div>
+      <h2>Security &amp; reliability</h2>
+      <ul class="check-list">
+        <li>Role-scoped Snowflake access<p>Dedicated FINLAKE_ENGINEER role and FINLAKE_COMPUTE_WH warehouse, auto-suspend after 60 seconds idle</p></li>
+        <li>Encrypted staging<p>Internal stage uses Snowflake server-side encryption (SNOWFLAKE_SSE)</p></li>
+        <li>Configurable CORS<p>Allowed origins come from CORS_ALLOW_ORIGINS, not a hardcoded localhost list</p></li>
+        <li>Per-IP rate limiting<p>Sliding-window limiter on every API route, health checks exempted</p></li>
+        <li>No silent failures<p>A failed live-Snowflake load is logged, not swallowed — synthetic fallback stays visible in the data_mode badge</p></li>
+      </ul>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>This slide exists for whoever in the room asks "is this actually production-ready or a proof of concept?" — answer: these are real controls, not aspirational bullet points.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>finance_service.py wraps the live Snowpark path in try/except with logger.warning(exc_info=True) — found and fixed a silent except: pass during this build; now regression-tested.</p></div>
+    </div>
+  </section>
+
+  <!-- 13. ENGINEERING RIGOR -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Verified today</div>
+      <h2>Engineering rigor, not just a demo</h2>
+      <div class="cols-3">
+        <div class="panel"><div class="kpi-label">Backend tests</div><div class="kpi-value thrive">21 / 21</div><p style="font-size:0.82rem;margin-top:0.4rem">pytest, run moments before this deck</p></div>
+        <div class="panel"><div class="kpi-label">Frontend lint</div><div class="kpi-value thrive">clean</div><p style="font-size:0.82rem;margin-top:0.4rem">zero ESLint warnings</p></div>
+        <div class="panel"><div class="kpi-label">Production build</div><div class="kpi-value thrive">passing</div><p style="font-size:0.82rem;margin-top:0.4rem">next build, all routes static-optimized</p></div>
+      </div>
+      <p style="margin-top:1.6rem">CI runs all three on every push and pull request. Frontend is componentized (<span style="font-family:var(--font-mono);color:var(--current)">lib/</span> + <span style="font-family:var(--font-mono);color:var(--current)">components/</span>) rather than a single monolith page.</p>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>The numbers on this slide are the same ones in docs/demo-verification.md — nothing here is aspirational, it's what ran today.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>backend/tests/ covers the live-aware regression on /finance/overview (the exact bug that was fixed this build), every chat intent, the OLS math with a hand-computed exact assertion, and the offline categorizer.</p></div>
+    </div>
+  </section>
+
+  <!-- 14. ROADMAP -->
+  <section class="slide">
+    <div class="slide-inner">
+      <div class="eyebrow">What's next</div>
+      <h2>Roadmap</h2>
+      <div class="stack">
+        <div class="roadmap-row"><div class="roadmap-tag">Near-term</div><div><strong>Schedule AI reconciliation</strong> — run RECONCILE_AI_CATEGORIES on a Task so every transaction gets a live Cortex category automatically</div></div>
+        <div class="roadmap-row"><div class="roadmap-tag">Near-term</div><div><strong>Surface Cortex Search</strong> — semantic "find this transaction" search in the dashboard UI</div></div>
+        <div class="roadmap-row"><div class="roadmap-tag">Mid-term</div><div><strong>Extend the forecast horizon</strong> — quarterly projections alongside next-month burn</div></div>
+        <div class="roadmap-row"><div class="roadmap-tag">Mid-term</div><div><strong>Multi-entity support</strong> — consolidated and per-entity views for multi-subsidiary organizations</div></div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Frame as "here's what a green light today unlocks" — each item is additive to what's already working, not a rebuild.</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>RECONCILE_AI_CATEGORIES and LEDGER_SEARCH_SERVICE already exist in cortex_intelligence.sql; near-term work is scheduling/UI wiring, not new Snowflake objects.</p></div>
+    </div>
+  </section>
+
+  <!-- 15. CLOSE -->
+  <section class="slide title-slide">
+    <div class="slide-inner">
+      <div class="eyebrow">Recap</div>
+      <h2 style="font-size:clamp(2rem,4vw,3rem)">See the business. Ask it questions. See where it's headed.</h2>
+      <p class="lede">FinLake AI turns Snowflake into an executive control room — live when connected, honest when it isn't, and verified end to end today.</p>
+      <div class="title-meta" style="margin-top:2.4rem">
+        <div>Questions?</div>
+        <div><strong>docs/demo-verification.md</strong> for the full transcript</div>
+      </div>
+    </div>
+    <div class="notes-content">
+      <div class="notes-track business"><span class="notes-label">Business framing</span><p>Close with the ask: what would leadership need to see to greenlight a pilot against a real Snowflake account?</p></div>
+      <div class="notes-track technical"><span class="notes-label">Technical detail</span><p>Offer to open the running app live and take a question from the room through Ask FinLake in real time.</p></div>
+    </div>
+  </section>
+
+  <nav class="controls" aria-label="Slide controls">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous slide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="counter"><span id="counterCurrent">1</span>&nbsp;/&nbsp;<span id="counterTotal">15</span></span>
+    <button class="notes-btn" id="notesBtn" aria-pressed="false">Notes <kbd>S</kbd></button>
+    <button class="nav-btn" id="nextBtn" aria-label="Next slide">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </button>
+  </nav>
+
+  <div class="notes-drawer" id="notesDrawer">
+    <div class="notes-drawer-inner" id="notesDrawerInner"></div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll(".slide"));
+    var total = slides.length;
+    var current = 0;
+
+    var prevBtn = document.getElementById("prevBtn");
+    var nextBtn = document.getElementById("nextBtn");
+    var notesBtn = document.getElementById("notesBtn");
+    var notesDrawer = document.getElementById("notesDrawer");
+    var notesDrawerInner = document.getElementById("notesDrawerInner");
+    var progressFill = document.getElementById("progressFill");
+    var counterCurrent = document.getElementById("counterCurrent");
+    var counterTotal = document.getElementById("counterTotal");
+    var notesOpen = false;
+
+    counterTotal.textContent = total;
+
+    function updateNotes() {
+      var source = slides[current].querySelector(".notes-content");
+      notesDrawerInner.innerHTML = source ? source.innerHTML : "";
+    }
+
+    function render() {
+      slides.forEach(function (slide, i) {
+        slide.classList.toggle("active", i === current);
+      });
+      prevBtn.disabled = current === 0;
+      nextBtn.disabled = current === total - 1;
+      progressFill.style.width = (((current + 1) / total) * 100) + "%";
+      counterCurrent.textContent = current + 1;
+      updateNotes();
+    }
+
+    function go(delta) {
+      var next = current + delta;
+      if (next < 0 || next >= total) return;
+      current = next;
+      render();
+    }
+
+    function toggleNotes() {
+      notesOpen = !notesOpen;
+      notesDrawer.classList.toggle("open", notesOpen);
+      notesBtn.setAttribute("aria-pressed", String(notesOpen));
+    }
+
+    prevBtn.addEventListener("click", function () { go(-1); });
+    nextBtn.addEventListener("click", function () { go(1); });
+    notesBtn.addEventListener("click", toggleNotes);
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") { event.preventDefault(); go(1); }
+      else if (event.key === "ArrowLeft" || event.key === "PageUp") { event.preventDefault(); go(-1); }
+      else if (event.key === "s" || event.key === "S") { toggleNotes(); }
+      else if (event.key === "Home") { current = 0; render(); }
+      else if (event.key === "End") { current = total - 1; render(); }
+    });
+
+    var touchStartX = null;
+    document.addEventListener("touchstart", function (e) { touchStartX = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (touchStartX === null) return;
+      var dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1);
+      touchStartX = null;
+    }, { passive: true });
+
+    render();
+  })();
+</script>
