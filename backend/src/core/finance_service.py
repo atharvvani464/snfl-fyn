@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from collections import defaultdict
 
 from src.core.config import settings
 from src.core.finance_demo import SYNTHETIC_ACCOUNTS, SYNTHETIC_TRANSACTIONS, build_finance_overview_from_rows
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -156,7 +159,7 @@ def build_finance_overview() -> dict[str, object]:
         try:
             return _load_live_overview()
         except Exception:
-            pass
+            logger.warning("Live Snowflake load failed; falling back to synthetic finance data.", exc_info=True)
 
     return build_finance_overview_from_rows(SYNTHETIC_ACCOUNTS, SYNTHETIC_TRANSACTIONS, data_mode="synthetic")
 

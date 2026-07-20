@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     snowflake_database: str = "FINLAKE_DB"
     snowflake_schema: str = "OPERATIONAL"
     api_rate_limit_requests_per_minute: int = 180
+    cors_allow_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
 
 settings = Settings()
